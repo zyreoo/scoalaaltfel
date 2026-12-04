@@ -87,7 +87,7 @@ export default function Home() {
           </div>
           <h1>Școala altfel</h1>
           <p className={styles.subhead}>Clasele V — XII</p>
-          <span className={styles.classLabel}>15.12 – 19.12.2025</span>
+          <span className={styles.classLabel}>25.01 – 29.01.2027</span>
         </header>
 
         <ScheduleEditor
