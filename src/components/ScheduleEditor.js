@@ -13,6 +13,7 @@ export default function ScheduleEditor({
   days,
   hours,
   classHourLabelOverrides = {},
+  classDayHourLabelOverrides = {},
   allowEditing = true,
 }) {
   const [entries, setEntries] = useState({});
@@ -86,9 +87,17 @@ export default function ScheduleEditor({
     return `${className}|${day}|${time}`;
   }
 
-  function getTimeLabel(className, time) {
+  function getDayTimeOverride(className, day, time) {
+    return classDayHourLabelOverrides[className]?.[day]?.[time];
+  }
+
+  function getTimeLabel(className, time, day) {
     if (!className || !time) return time;
-    return classHourLabelOverrides[className]?.[time] ?? time;
+    return (
+      (day && getDayTimeOverride(className, day, time)) ??
+      classHourLabelOverrides[className]?.[time] ??
+      time
+    );
   }
 
   function handleCellClick(className, day, time) {
@@ -194,16 +203,24 @@ export default function ScheduleEditor({
       ? "Adaugă activitate"
       : "Liber";
 
-    const displayTime = getTimeLabel(className, time);
-    const content = entry ? (
-      <div className={styles.cellContent}>
-        <span className={styles.cellActivity}>{entry.activity}</span>
-        <span className={styles.cellProfessor}>{entry.professor}</span>
-      </div>
-    ) : (
-      <span className={styles.cellPlaceholder}>
-        {allowEditing ? "Adaugă" : "Liber"}
-      </span>
+    const displayTime = getTimeLabel(className, time, day);
+    // On desktop the row header shows the class's usual hours, so a slot
+    // with day-specific hours shows them inside the cell.
+    const dayTime = !isMobile && getDayTimeOverride(className, day, time);
+    const content = (
+      <>
+        {dayTime && <span className={styles.cellTime}>{dayTime}</span>}
+        {entry ? (
+          <div className={styles.cellContent}>
+            <span className={styles.cellActivity}>{entry.activity}</span>
+            <span className={styles.cellProfessor}>{entry.professor}</span>
+          </div>
+        ) : (
+          <span className={styles.cellPlaceholder}>
+            {allowEditing ? "Adaugă" : "Liber"}
+          </span>
+        )}
+      </>
     );
 
     if (!allowEditing) {
@@ -251,7 +268,7 @@ export default function ScheduleEditor({
                   key={`${className}-${day}-${time}`}
                 >
                   <span className={styles.mobileTimeLabel}>
-                    {getTimeLabel(className, time)}
+                    {getTimeLabel(className, time, day)}
                   </span>
                   <div className={styles.mobileTimeContent}>
                     {renderCellButton(className, day, time)}
@@ -399,7 +416,11 @@ export default function ScheduleEditor({
                 <p>{selectedCell?.className}</p>
                 <h3>
                   {selectedCell?.day} ·{" "}
-                  {getTimeLabel(selectedCell?.className, selectedCell?.time)}
+                  {getTimeLabel(
+                    selectedCell?.className,
+                    selectedCell?.time,
+                    selectedCell?.day
+                  )}
                 </h3>
               </div>
               <button

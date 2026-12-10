@@ -65,6 +65,17 @@ const classHourLabelOverrides = Object.fromEntries(
   twelfthGradeClasses.map((className) => [className, twelfthGradeLabelMap])
 );
 
+// Classes that have a morning / afternoon schedule only on some days.
+const dualShiftDaysByClass = {
+  "Clasa a VIII-a": ["Luni", "Marti"],
+};
+const classDayHourLabelOverrides = Object.fromEntries(
+  Object.entries(dualShiftDaysByClass).map(([className, classDays]) => [
+    className,
+    Object.fromEntries(classDays.map((day) => [day, twelfthGradeLabelMap])),
+  ])
+);
+
 const classGroups = [
   { title: "Clasele V – VIII", classes: lowerClasses },
   { title: "Clasele IX – XII", classes: upperClasses },
@@ -87,7 +98,7 @@ export default function Home() {
           </div>
           <h1>Școala altfel</h1>
           <p className={styles.subhead}>Clasele V — XII</p>
-          <span className={styles.classLabel}>25.01 – 29.01.2027</span>
+          <span className={styles.classLabel}>18.01 – 22.01.2027</span>
         </header>
 
         <ScheduleEditor
@@ -95,6 +106,7 @@ export default function Home() {
           days={days}
           hours={hours}
           classHourLabelOverrides={classHourLabelOverrides}
+          classDayHourLabelOverrides={classDayHourLabelOverrides}
           allowEditing={editingEnabled}
         />
 
