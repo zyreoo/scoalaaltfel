@@ -61,19 +61,10 @@ const twelfthGradeLabelMap = buildDualLabelMap(
   hours,
   afternoonShiftOffsetHours
 );
+// Classes with morning / afternoon hours, shown in the hour column.
+const dualShiftClasses = ["Clasa a VIII-a", ...twelfthGradeClasses];
 const classHourLabelOverrides = Object.fromEntries(
-  twelfthGradeClasses.map((className) => [className, twelfthGradeLabelMap])
-);
-
-// Classes that have a morning / afternoon schedule only on some days.
-const dualShiftDaysByClass = {
-  "Clasa a VIII-a": ["Luni", "Marti"],
-};
-const classDayHourLabelOverrides = Object.fromEntries(
-  Object.entries(dualShiftDaysByClass).map(([className, classDays]) => [
-    className,
-    Object.fromEntries(classDays.map((day) => [day, twelfthGradeLabelMap])),
-  ])
+  dualShiftClasses.map((className) => [className, twelfthGradeLabelMap])
 );
 
 const classGroups = [
@@ -106,7 +97,6 @@ export default function Home() {
           days={days}
           hours={hours}
           classHourLabelOverrides={classHourLabelOverrides}
-          classDayHourLabelOverrides={classDayHourLabelOverrides}
           allowEditing={editingEnabled}
         />
 
