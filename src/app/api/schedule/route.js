@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { deleteEntry, getDb, listEntries, upsertEntry } from "../../../lib/firestore";
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export const dynamic = "force-dynamic";
 
-if (!supabaseUrl || !supabaseServiceKey) {
+if (!process.env.FIREBASE_SERVICE_ACCOUNT_BASE64) {
   console.warn(
-    "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set for schedule editing."
+    "FIREBASE_SERVICE_ACCOUNT_BASE64 must be set for the schedule."
   );
 }
 
@@ -19,104 +18,69 @@ function editingClosedResponse() {
   );
 }
 
-function getClient() {
-  if (!supabaseUrl || !supabaseServiceKey) return null;
-  return createClient(supabaseUrl, supabaseServiceKey);
+function notConfigured(status) {
+  return NextResponse.json(
+    { entries: [], error: "Baza de date nu este configurată." },
+    { status }
+  );
+}
+
+function serverError(error) {
+  console.error(error);
+  return NextResponse.json({ error: error.message }, { status: 500 });
 }
 
 export const GET = async () => {
-  const supabase = getClient();
-  if (!supabase) {
-    return NextResponse.json(
-      { entries: [], error: "Supabase nu este configurat." },
-      { status: 200 }
-    );
+  const db = getDb();
+  if (!db) return notConfigured(200);
+
+  try {
+    return NextResponse.json({ entries: await listEntries(db) });
+  } catch (error) {
+    return serverError(error);
   }
-
-  const { data, error } = await supabase
-    .from("schedule_entries")
-    .select("*")
-    .order("class_name", { ascending: true });
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  return NextResponse.json({ entries: data ?? [] });
 };
 
 export const POST = async (request) => {
   if (editingClosed) return editingClosedResponse();
-  const supabase = getClient();
-  if (!supabase) {
-    return NextResponse.json(
-      { error: "Supabase nu este configurat." },
-      { status: 500 }
-    );
-  }
+  const db = getDb();
+  if (!db) return notConfigured(500);
 
-  const body = await request.json();
-  const { className, day, time, activity, professor } = body;
+  const { className, day, time, activity, professor } = await request.json();
 
   if (!className || !day || !time) {
-    return NextResponse.json(
-      { error: "Date insuficiente." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Date insuficiente." }, { status: 400 });
   }
 
-  const payload = {
-    class_name: className,
-    day,
-    time,
-    activity: activity ?? "",
-    professor: professor ?? "",
-  };
-
-  const { data, error } = await supabase
-    .from("schedule_entries")
-    .upsert(payload, { onConflict: "class_name,day,time" })
-    .select()
-    .single();
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  try {
+    const entry = await upsertEntry(db, {
+      className,
+      day,
+      time,
+      activity: activity ?? "",
+      professor: professor ?? "",
+    });
+    return NextResponse.json({ entry });
+  } catch (error) {
+    return serverError(error);
   }
-
-  return NextResponse.json({ entry: data });
 };
 
 export const DELETE = async (request) => {
   if (editingClosed) return editingClosedResponse();
-  const supabase = getClient();
-  if (!supabase) {
-    return NextResponse.json(
-      { error: "Supabase nu este configurat." },
-      { status: 500 }
-    );
-  }
+  const db = getDb();
+  if (!db) return notConfigured(500);
 
-  const body = await request.json();
-  const { className, day, time } = body;
+  const { className, day, time } = await request.json();
 
   if (!className || !day || !time) {
-    return NextResponse.json(
-      { error: "Date insuficiente." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Date insuficiente." }, { status: 400 });
   }
 
-  const { error } = await supabase
-    .from("schedule_entries")
-    .delete()
-    .eq("class_name", className)
-    .eq("day", day)
-    .eq("time", time);
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  try {
+    await deleteEntry(db, { className, day, time });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return serverError(error);
   }
-
-  return NextResponse.json({ success: true });
 };
-

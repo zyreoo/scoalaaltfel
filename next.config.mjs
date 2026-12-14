@@ -1,8 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Ensure Node bundles load the Supabase SDK at runtime instead of
-  // trying to tree-shake it away (which causes undefined exports).
-  serverExternalPackages: ["@supabase/supabase-js"],
+  // Load the Firebase Admin SDK from node_modules at runtime instead of
+  // bundling it (it relies on Node-only modules and dynamic requires).
+  serverExternalPackages: ["firebase-admin"],
 };
 
 export default nextConfig;
